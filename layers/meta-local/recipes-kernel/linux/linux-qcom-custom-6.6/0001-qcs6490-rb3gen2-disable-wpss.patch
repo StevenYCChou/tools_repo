@@ -1,0 +1,25 @@
+From: Yen-Cheng Chou <yen@midoriwise.com>
+Date: Thu, 15 May 2026 00:00:00 +0000
+Subject: [PATCH] arm64: dts: qcom: qcs6490-rb3gen2: Disable WPSS remoteproc
+
+WiFi is not required for this build. The WPSS firmware is absent,
+causing qcom_q6v5_pas to crash and restart every ~10 s.  Override the
+vendor status with "disabled" so qcom_q6v5_pas never probes the node.
+---
+ arch/arm64/boot/dts/qcom/qcs6490-rb3gen2.dts | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/qcs6490-rb3gen2.dts b/arch/arm64/boot/dts/qcom/qcs6490-rb3gen2.dts
+--- a/arch/arm64/boot/dts/qcom/qcs6490-rb3gen2.dts
++++ b/arch/arm64/boot/dts/qcom/qcs6490-rb3gen2.dts
+@@ -923,6 +923,11 @@
+ &remoteproc_wpss {
+ 	firmware-name = "qcom/qcs6490/wpss.mbn";
+ 	status = "okay";
+ };
+ 
++&remoteproc_wpss {
++	status = "disabled";
++};
++
+ &spi3 {
