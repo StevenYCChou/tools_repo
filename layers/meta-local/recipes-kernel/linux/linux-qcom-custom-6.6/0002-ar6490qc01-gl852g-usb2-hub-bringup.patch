@@ -1,0 +1,158 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yen-Cheng Chou <yen@midoriwise.com>
+Date: Fri, 16 May 2026 00:00:00 +0800
+Subject: [PATCH] arm64: dts: qcom: Add AR6490QC01 GL852G USB2 hub device tree
+
+Add a new carrier-board DTS for the Midoriwise AR6490QC01 Rev 0.1.
+The AR6490QC01 routes SoM USB1_HS (usb_2 DWC3) to the upstream port of
+a GL852G-DHG12 4-port USB2 hub via JP1, replacing the stock Micro-USB
+OTG connector on the RB3 Gen2 reference design.
+
+Changes versus qcs6490-rb3gen2.dts:
+- usb_2 switched from OTG to host mode; usb-role-switch removed
+- usb_2_dwc3 (deleted in base DTS) restored as host-mode DWC3
+- regulator-fixed USB20_5V models GPIO_36 → F75909M → APL3556 LDO
+- GL852G hub node (usb5e3,610) with reset-gpios on GPIO_37
+- connector_usb2 (Micro-USB OTG) disabled; JP1 must be in hub position
+
+Tested-on: AR6490QC01 Rev 0.1 with QCS6490 SoM
+---
+ arch/arm64/boot/dts/qcom/Makefile                       |  1 +
+ arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts | 19 +++++++
+ .../dts/qcom/qcs6490-addons-ar6490qc01-usb2hub.dtsi    | 88 ++++++++++++++++++++++++++++++
+ 3 files changed, 108 insertions(+)
+ create mode 100644 arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts
+ create mode 100644 arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01-usb2hub.dtsi
+
+diff --git a/arch/arm64/boot/dts/qcom/Makefile b/arch/arm64/boot/dts/qcom/Makefile
+index 41d05a567afb..79dd9d3a76ea 100644
+--- a/arch/arm64/boot/dts/qcom/Makefile
++++ b/arch/arm64/boot/dts/qcom/Makefile
+@@ -108,6 +108,7 @@ dtb-$(CONFIG_ARCH_QCOM) += qcs5430-fp3-addons-rb3gen2.dtb
+ dtb-$(CONFIG_ARCH_QCOM) += qcs5430-fp3-addons-rb3gen2-hsp.dtb
+ dtb-$(CONFIG_ARCH_QCOM) += qcs5430-fp3-addons-rb3gen2-vision-mezz.dtb
+ dtb-$(CONFIG_ARCH_QCOM) += qcs5430-fp3-addons-rb3gen2-vision-mezz-hsp.dtb
++dtb-$(CONFIG_ARCH_QCOM)	+= qcs6490-addons-ar6490qc01.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= qcs6490-addons-rb3gen2.dtb
+ dtb-$(CONFIG_ARCH_QCOM) += qcs6490-addons-rb3gen2-hsp.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= qcs6490-addons-rb3gen2-ia-mezz.dtb
+diff --git a/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01-usb2hub.dtsi b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01-usb2hub.dtsi
+new file mode 100644
+index 000000000000..25daf13abdc8
+--- /dev/null
++++ b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01-usb2hub.dtsi
+@@ -0,0 +1,88 @@
++// SPDX-License-Identifier: BSD-3-Clause
++/*
++ * AR6490QC01 Rev 0.1 — GL852G USB2 hub bring-up overlay
++ *
++ * Enables the QCS6490 USB2 HS-only DWC3 (usb_2) in host mode and
++ * models the GL852G-DHG12 upstream connection:
++ *   GPIO_36 → F75909M → APL3556 EN  (USB20_5V power)
++ *   GPIO_37 → F75909M → GL852G RESET# (active-low)
++ *
++ * qcs6490-rb3gen2.dts deletes usb_2_dwc3 and sets usb_2 to OTG for
++ * the stock Micro-USB connector.  This file overrides that for the
++ * AR6490QC01 carrier board where JP1 routes USB1_HS to the hub
++ * upstream port instead.
++ */
++
++/ {
++	usb_hub_vbus: usb-hub-vbus-regulator {
++		compatible = "regulator-fixed";
++		regulator-name = "USB20_5V";
++		gpio = <&tlmm 36 GPIO_ACTIVE_HIGH>;
++		regulator-min-microvolt = <5000000>;
++		regulator-max-microvolt = <5000000>;
++		enable-active-high;
++		regulator-boot-on;
++		pinctrl-names = "default";
++		pinctrl-0 = <&usb_hub_pwr_default>;
++	};
++};
++
++&tlmm {
++	usb_hub_pwr_default: usb-hub-pwr-default-state {
++		pins = "gpio36";
++		function = "gpio";
++		drive-strength = <2>;
++		output-high;
++		bias-disable;
++	};
++
++	usb_hub_rst_default: usb-hub-rst-default-state {
++		pins = "gpio37";
++		function = "gpio";
++		drive-strength = <2>;
++		output-high;
++		bias-disable;
++	};
++};
++
++/* Disable the stock OTG connector — AR6490QC01 uses JP1 to route
++ * USB1_HS to the GL852G hub upstream port, not the Micro-USB jack. */
++&connector_usb2 {
++	status = "disabled";
++};
++
++&usb_2 {
++	/delete-property/ usb-role-switch;
++	dr_mode = "host";
++
++	/* Restore the DWC3 child deleted by qcs6490-rb3gen2.dts.
++	 * Properties copied verbatim from sc7280.dtsi plus host quirks
++	 * already present on usb_2 in the base DTS. */
++	usb_2_dwc3: usb@8c00000 {
++		compatible = "snps,dwc3";
++		reg = <0 0x08c00000 0 0xe000>;
++		interrupts = <GIC_SPI 242 IRQ_TYPE_LEVEL_HIGH>;
++		iommus = <&apps_smmu 0xa0 0x0>;
++		snps,dis_u2_susphy_quirk;
++		snps,dis_enblslpm_quirk;
++		snps,dis-u2-entry-quirk;
++		snps,dis-u1-entry-quirk;
++		phys = <&usb_2_hsphy>;
++		phy-names = "usb2-phy";
++		maximum-speed = "high-speed";
++		dr_mode = "host";
++
++		pinctrl-names = "default";
++		pinctrl-0 = <&usb_hub_rst_default>;
++
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		hub@1 {
++			compatible = "usb5e3,610";
++			reg = <1>;
++			reset-gpios = <&tlmm 37 GPIO_ACTIVE_LOW>;
++			vdd-supply = <&usb_hub_vbus>;
++		};
++	};
++};
+diff --git a/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts
+new file mode 100644
+index 000000000000..1d6535e0b373
+--- /dev/null
++++ b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts
+@@ -0,0 +1,19 @@
++// SPDX-License-Identifier: BSD-3-Clause
++/*
++ * AR6490QC01 Rev 0.1 — QCS6490 carrier board device tree
++ *
++ * Inherits the stock RB3 Gen2 device tree and applies the GL852G
++ * USB2 hub overlay for AR6490QC01-specific GPIO routing.
++ *
++ * Copyright (c) 2026 Midoriwise Inc.
++ */
++
++/dts-v1/;
++
++#include "qcs6490-rb3gen2.dts"
++#include "qcs6490-addons-ar6490qc01-usb2hub.dtsi"
++
++/ {
++	model = "Midoriwise AR6490QC01 Rev 0.1";
++	compatible = "midoriwise,ar6490qc01", "qcom,qcs6490-rb3gen2", "qcom,qcm6490";
++};
+2.43.0
