@@ -1,29 +1,22 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Yen-Cheng Chou <yen@midoriwise.com>
-Date: Fri, 16 May 2026 00:00:00 +0800
-Subject: [PATCH] arm64: dts: qcom: Add AR6490QC01 GL852G USB2 hub device tree
+Date: Fri, 16 May 2026 00:00:00 +0000
+Subject: [PATCH] arm64: dts: qcom: add GL852G USB2 hub for AR6490QC01
 
-Add a new carrier-board DTS for the Midoriwise AR6490QC01 Rev 0.1.
-The AR6490QC01 routes SoM USB1_HS (usb_2 DWC3) to the upstream port of
-a GL852G-DHG12 4-port USB2 hub via JP1, replacing the stock Micro-USB
-OTG connector on the RB3 Gen2 reference design.
+Add qcs6490-addons-ar6490qc01.dts and qcs6490-addons-ar6490qc01-usb2hub.dtsi
+to bring up the GL852G-DHG12 4-port USB2 hub on the Midoriwise AR6490QC01
+Rev 0.1 carrier board.
 
-Changes versus qcs6490-rb3gen2.dts:
-- usb_2 switched from OTG to host mode; usb-role-switch removed
-- usb_2_dwc3 (deleted in base DTS) restored as host-mode DWC3
-- regulator-fixed USB20_5V models GPIO_36 → F75909M → APL3556 LDO
-- GL852G hub node (usb5e3,610) with reset-gpios on GPIO_37
-- connector_usb2 (Micro-USB OTG) disabled; JP1 must be in hub position
+The DTS includes qcs6490-addons-rb3gen2.dtsi (same as vision-mezz) and
+carries qcom,board-id = <32 0x2>, <32 0x602> matching the vision-mezz
+board variant. Placed after vision-mezz in combined-dtb.dtb, so the UEFI
+ABL last-match rule selects ar6490qc01 on boards reporting this board-id.
 
-Tested-on: AR6490QC01 Rev 0.1 with QCS6490 SoM
+The DTSI enables usb_2 in host mode, defines a regulator-fixed node for
+USB20_5V (GPIO_36/APL3556), and binds the GL852G hub node (usb5e3,610,
+GPIO_37 active-low RESET#) under the re-added DWC3 child.
+
+Signed-off-by: Yen-Cheng Chou <yen@midoriwise.com>
 ---
- arch/arm64/boot/dts/qcom/Makefile                       |  1 +
- arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts | 19 +++++++
- .../dts/qcom/qcs6490-addons-ar6490qc01-usb2hub.dtsi    | 88 ++++++++++++++++++++++++++++++
- 3 files changed, 108 insertions(+)
- create mode 100644 arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts
- create mode 100644 arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01-usb2hub.dtsi
-
 diff --git a/arch/arm64/boot/dts/qcom/Makefile b/arch/arm64/boot/dts/qcom/Makefile
 index 41d05a567afb..79dd9d3a76ea 100644
 --- a/arch/arm64/boot/dts/qcom/Makefile
@@ -41,7 +34,7 @@ new file mode 100644
 index 000000000000..25daf13abdc8
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01-usb2hub.dtsi
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,102 @@
 +// SPDX-License-Identifier: BSD-3-Clause
 +/*
 + * AR6490QC01 Rev 0.1 — GL852G USB2 hub bring-up overlay
@@ -55,6 +48,11 @@ index 000000000000..25daf13abdc8
 + * the stock Micro-USB connector.  This file overrides that for the
 + * AR6490QC01 carrier board where JP1 routes USB1_HS to the hub
 + * upstream port instead.
++ *
++ * Hardware assembly note: JP1 must be in the hub position — both
++ * shunts shifted one step away from J4 (Micro-USB OTG connector).
++ * The opposite position routes USB1_HS to J4 and leaves the hub
++ * without a USB connection (GL852G will not enumerate on Bus 1).
 + */
 +
 +/ {
@@ -96,6 +94,12 @@ index 000000000000..25daf13abdc8
 +};
 +
 +&usb_2 {
++	/* Restore wrapper to its original register address (sc7280.dtsi: 0x08cf8800).
++	 * qcs6490-rb3gen2.dts moved reg to 0x08c00000 (the DWC3 core address), which
++	 * causes a platform device name collision when we re-add usb@8c00000 as a child:
++	 * both parent and child would be named "8c00000.usb" and of_find_device_by_node
++	 * returns NULL → ENODEV.  Restoring the wrapper address breaks the collision. */
++	reg = <0 0x08cf8800 0 0x400>;
 +	/delete-property/ usb-role-switch;
 +	dr_mode = "host";
 +
@@ -132,10 +136,10 @@ index 000000000000..25daf13abdc8
 +};
 diff --git a/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts
 new file mode 100644
-index 000000000000..1d6535e0b373
+index 000000000000..8f0ab5e36e29
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,26 @@
 +// SPDX-License-Identifier: BSD-3-Clause
 +/*
 + * AR6490QC01 Rev 0.1 — QCS6490 carrier board device tree
@@ -149,10 +153,16 @@ index 000000000000..1d6535e0b373
 +/dts-v1/;
 +
 +#include "qcs6490-rb3gen2.dts"
++#include "qcs6490-addons-rb3gen2.dtsi"
 +#include "qcs6490-addons-ar6490qc01-usb2hub.dtsi"
 +
 +/ {
 +	model = "Midoriwise AR6490QC01 Rev 0.1";
-+	compatible = "midoriwise,ar6490qc01", "qcom,qcs6490-rb3gen2", "qcom,qcm6490";
++	compatible = "midoriwise,ar6490qc01", "qcom,qcs6490-addons-rb3gen2-vision-mezz", "qcom,qcm6490";
++
++	/* Same board-id as vision-mezz so bootloader matches this hardware.
++	 * The UEFI ABL selects the last highest-scoring DTB in combined-dtb.dtb;
++	 * ar6490qc01 is appended after vision-mezz so it wins on equal score. */
++	qcom,msm-id = <497 0x10000>, <498 0x10000>, <475 0x10000>, <515 0x10000>;
++	qcom,board-id = <32 0x2>, <32 0x602>;
 +};
-2.43.0
