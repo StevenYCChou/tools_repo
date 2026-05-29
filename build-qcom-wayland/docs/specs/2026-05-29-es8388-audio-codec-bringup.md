@@ -5,10 +5,11 @@
 | Item | Value |
 |---|---|
 | Codec IC | ES8388 (U26, Everest Semiconductor) |
-| Audio data bus | Secondary MI2S (MI2S_1) |
-| MI2S GPIOs | SCK=GPIO_106, WS=GPIO_108, DATA0=GPIO_107, MCLK=I2S1_MCLK_M0_CODEC |
-| Control bus | CODEC_I2C (dedicated, separate from APPS_I2C) |
-| I2C signals | I2C_SDA_CODEC / I2C_SCL_CODEC (2.2 kΩ pull-up) |
+| Audio data bus | **Primary MI2S (MI2S_0)** |
+| MI2S GPIOs | MCLK=GPIO_96, SCK=GPIO_97, DATA0=GPIO_98(TX), DATA1=GPIO_99(RX), WS=GPIO_100 |
+| Control bus | i2c11 (QUP_1 SE3, 0xa8c000, GPIO_44=SDA, GPIO_45=SCL) |
+| I2C signals | I2C_SDA_CODCE=SoM pad T13, I2C_SCL_CODCE=SoM pad U12 (2.2 kΩ pull-up) |
+| ES8388 I2C address | **0x11** (R189=10K pull-up to VCC, R197=NI) |
 | Audio jack | Triple composite (LINE IN, LINE OUT via LOUT1/ROUT1, MIC IN) |
 | Headphone detect | HFD_L → ES8388 HPD (pin 19) |
 | Power rails | VCC_CODEC=4.2V, AVDD3V3_CODEC=3.3V, DVDD=3.3V |
