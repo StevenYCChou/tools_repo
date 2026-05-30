@@ -1,0 +1,118 @@
+From: Yen-Cheng Chou <yen@midoriwise.com>
+Date: Thu, 29 May 2026 00:00:00 +0000
+Subject: [PATCH] arm64: dts: qcom: AR6490QC01: add ES8388 audio codec
+
+Add qcs6490-addons-ar6490qc01-audio.dtsi to bring up the ES8388
+I2S audio codec on the Midoriwise AR6490QC01 Rev 0.1 carrier board.
+
+Hardware connections (from AR6490QC01-01_20250812.asc netlist):
+  Primary MI2S (MI2S_0):
+    GPIO_96  = MCLK    (pri_mi2s)   -> ES8388 MCLK (U26.1)
+    GPIO_97  = SCK     (mi2s0_sck)  -> ES8388 SCLK (U26.5)
+    GPIO_98  = DATA0   (mi2s0_data0)-> ES8388 SDIN (U26.8, SoC TX = playback)
+    GPIO_99  = DATA1   (mi2s0_data1)-> ES8388 SDOUT(U26.6, SoC RX = capture)
+    GPIO_100 = WS      (mi2s0_ws)   -> ES8388 LRCK (U26.7)
+  CODEC I2C (QUP_1 SE3 = i2c11, 0xa8c000):
+    GPIO_44 (SDA), GPIO_45 (SCL), I2C addr 0x11
+    (R189=10K pull-up to VCC_CODEC, R197=NI)
+
+The DTSI:
+  - Enables i2c11 and registers ES8388 at 0x11
+  - Overrides the Primary MI2S DAI link codec nodes (stub -> ES8388)
+  - Moves MI2S0 pinctrl activation from msm_stub_codec to &sound
+
+Full-duplex is natively supported: MCLK on GPIO_96 does not conflict
+with DATA0/DATA1 on GPIO_98/99.
+
+Signed-off-by: Yen-Cheng Chou <yen@midoriwise.com>
+---
+diff --git a/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01-audio.dtsi b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01-audio.dtsi
+new file mode 100644
+index 000000000000..000000000001
+--- /dev/null
++++ b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01-audio.dtsi
+@@ -0,0 +1,85 @@
++// SPDX-License-Identifier: BSD-3-Clause
++/*
++ * AR6490QC01 Rev 0.1 — ES8388 audio codec bring-up
++ *
++ * ES8388 (U26) connections (from AR6490QC01-01_20250812.asc):
++ *   Primary MI2S:  GPIO_96=MCLK, GPIO_97=SCK, GPIO_98=DATA0(TX),
++ *                  GPIO_99=DATA1(RX), GPIO_100=WS
++ *   CODEC I2C:     GPIO_44=SDA, GPIO_45=SCL (i2c11, addr 0x11)
++ *   Jack:          Triple composite (LINE OUT / LINE IN / MIC IN)
++ */
++
++/* Enable CODEC I2C bus (QUP_1 SE3, disabled by default in sc7280.dtsi) */
++&i2c11 {
++	clock-frequency = <400000>;
++	status = "okay";
++
++	es8388: codec@11 {
++		compatible = "everest,es8388";
++		reg = <0x11>;
++		AVDD-supply = <&upd_3p3_vreg>;
++		DVDD-supply = <&upd_3p3_vreg>;
++		#sound-dai-cells = <0>;
++	};
++};
++
++&sound {
++	/*
++	 * Override the Primary MI2S playback DAI link defined in
++	 * qcs6490-addons-rb3gen2.dtsi: replace msm_stub_codec with ES8388.
++	 */
++	mi2s-playback-dai-link {
++		codec {
++			sound-dai = <&es8388>;
++		};
++	};
++
++	/*
++	 * Override the Primary MI2S capture DAI link: replace stub codec.
++	 */
++	mi2s-capture-dai-link {
++		codec {
++			sound-dai = <&es8388>;
++		};
++	};
++
++	/*
++	 * Move MI2S0 pinctrl from msm_stub_codec (which no longer owns the
++	 * Primary MI2S DAI links) to the sound card so the LPASS platform
++	 * activates the pins when a stream opens.
++	 *
++	 * Active states (mi2s0_data0/1/mclk/sclk/ws) are defined in sc7280.dtsi.
++	 * Sleep states (mi2s0_*_sleep) are defined in qcs6490-addons-rb3gen2.dtsi.
++	 */
++	pinctrl-names = "default", "mi2s_aud_active", "mi2s_aud_sleep";
++	pinctrl-0 = <&mi2s0_data0_sleep &mi2s0_data1_sleep &mi2s0_mclk_sleep
++		     &mi2s0_sclk_sleep &mi2s0_ws_sleep>;
++	pinctrl-1 = <&mi2s0_data0 &mi2s0_data1 &mi2s0_mclk
++		     &mi2s0_sclk &mi2s0_ws>;
++	pinctrl-2 = <&mi2s0_data0_sleep &mi2s0_data1_sleep &mi2s0_mclk_sleep
++		     &mi2s0_sclk_sleep &mi2s0_ws_sleep>;
++};
++
++/*
++ * Remove MI2S0 pinctrl from msm_stub_codec now that &sound owns it.
++ * Keep stub codec registered (used for TDM and Secondary MI2S links)
++ * but strip the Primary MI2S pin management.
++ */
++&msm_stub_codec {
++	pinctrl-names = "default", "mi2s_aud_active", "mi2s_aud_sleep";
++	pinctrl-0 = <&mi2s1_data0_sleep &mi2s1_mclk_sleep
++		     &mi2s1_sclk_sleep &mi2s1_ws_sleep>;
++	pinctrl-1 = <&mi2s1_data0 &mi2s1_mclk &mi2s1_sclk &mi2s1_ws>;
++	pinctrl-2 = <&mi2s1_data0_sleep &mi2s1_mclk_sleep
++		     &mi2s1_sclk_sleep &mi2s1_ws_sleep>;
++};
+diff --git a/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts
+index 000000000002..000000000003 100644
+--- a/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts
++++ b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts
+@@ -14,4 +14,5 @@
+ #include "qcs6490-addons-rb3gen2.dtsi"
+ #include "qcs6490-addons-ar6490qc01-usb2hub.dtsi"
+ #include "qcs6490-addons-ar6490qc01-usb3hub.dtsi"
++#include "qcs6490-addons-ar6490qc01-audio.dtsi"
