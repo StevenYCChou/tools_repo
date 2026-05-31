@@ -31,7 +31,7 @@ new file mode 100644
 index 000000000000..000000000001
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01-audio.dtsi
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,75 @@
 +// SPDX-License-Identifier: BSD-3-Clause
 +/*
 + * AR6490QC01 Rev 0.1 — ES8388 audio codec bring-up
@@ -111,8 +111,12 @@ diff --git a/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts b/arch/arm64
 index 000000000002..000000000003 100644
 --- a/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts
 +++ b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01.dts
-@@ -14,4 +14,5 @@
+@@ -14,5 +14,6 @@
  #include "qcs6490-addons-rb3gen2.dtsi"
  #include "qcs6490-addons-ar6490qc01-usb2hub.dtsi"
  #include "qcs6490-addons-ar6490qc01-usb3hub.dtsi"
 +#include "qcs6490-addons-ar6490qc01-audio.dtsi"
+
+ / {
+
+
