@@ -1,0 +1,32 @@
+From: Yen-Cheng Chou <yen@midoriwise.com>
+Date: Sun, 01 Jun 2026 00:00:00 +0000
+Subject: [PATCH] ASoC: es8328: make MCLK clock optional
+
+On platforms where MCLK is provided by the machine driver via pinctrl
+(e.g., Primary MI2S MCLK on QCS6490/AR6490QC01) rather than registered
+as a Linux clock, the probe fails with -ENOENT when no 'clocks' property
+is present in the DT node.
+
+Switch devm_clk_get() to devm_clk_get_optional() so that a missing clock
+entry in DT results in a NULL clk handle rather than an error.  Both
+clk_prepare_enable(NULL) and clk_disable_unprepare(NULL) are no-ops, so
+the rest of the driver behaves correctly when no clock is provided.
+
+Signed-off-by: Yen-Cheng Chou <yen@midoriwise.com>
+---
+diff --git a/sound/soc/codecs/es8328.c b/sound/soc/codecs/es8328.c
+index 1111111..2222222 100644
+--- a/sound/soc/codecs/es8328.c
++++ b/sound/soc/codecs/es8328.c
+@@ -779,9 +779,7 @@ static int es8328_probe(struct snd_soc_component *component)
+
+ 	/* Setup clocks */
+-	es8328->clk = devm_clk_get(component->dev, NULL);
+-	if (IS_ERR(es8328->clk)) {
+-		dev_err(component->dev, "codec clock missing or invalid\n");
+-		ret = PTR_ERR(es8328->clk);
++	es8328->clk = devm_clk_get_optional(component->dev, NULL);
++	if (IS_ERR(es8328->clk)) {
++		ret = PTR_ERR(es8328->clk);
+ 		goto clk_fail;
+ 	}
