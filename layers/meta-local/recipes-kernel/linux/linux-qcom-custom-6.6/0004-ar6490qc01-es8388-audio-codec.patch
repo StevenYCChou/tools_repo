@@ -116,7 +116,5 @@ index 000000000002..000000000003 100644
  #include "qcs6490-addons-ar6490qc01-usb2hub.dtsi"
  #include "qcs6490-addons-ar6490qc01-usb3hub.dtsi"
 +#include "qcs6490-addons-ar6490qc01-audio.dtsi"
-
+ 
  / {
-
-
