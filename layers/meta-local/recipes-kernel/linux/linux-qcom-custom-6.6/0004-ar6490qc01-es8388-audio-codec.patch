@@ -31,7 +31,7 @@ new file mode 100644
 index 000000000000..000000000001
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01-audio.dtsi
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,87 @@
 +// SPDX-License-Identifier: BSD-3-Clause
 +/*
 + * AR6490QC01 Rev 0.1 — ES8388 audio codec bring-up
