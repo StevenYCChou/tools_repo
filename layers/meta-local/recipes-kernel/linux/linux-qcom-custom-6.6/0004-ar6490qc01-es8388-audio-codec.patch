@@ -31,7 +31,7 @@ new file mode 100644
 index 000000000000..000000000001
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01-audio.dtsi
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,79 @@
 +// SPDX-License-Identifier: BSD-3-Clause
 +/*
 + * AR6490QC01 Rev 0.1 — ES8388 audio codec bring-up
@@ -59,6 +59,25 @@ index 000000000000..000000000001
 +
 +&sound {
 +	/*
++	 * Move MI2S0 pinctrl from msm_stub_codec (which no longer owns the
++	 * Primary MI2S DAI links) to the sound card so the LPASS platform
++	 * activates the pins when a stream opens.
++	 *
++	 * Active states (mi2s0_data0/1/mclk/sclk/ws) are defined in sc7280.dtsi.
++	 * Sleep states (mi2s0_*_sleep) are defined in qcs6490-addons-rb3gen2.dtsi.
++	 *
++	 * DTS requires properties before subnodes — pinctrl-* must precede
++	 * mi2s-*-dai-link subnode overrides.
++	 */
++	pinctrl-names = "default", "mi2s_aud_active", "mi2s_aud_sleep";
++	pinctrl-0 = <&mi2s0_data0_sleep &mi2s0_data1_sleep &mi2s0_mclk_sleep
++		     &mi2s0_sclk_sleep &mi2s0_ws_sleep>;
++	pinctrl-1 = <&mi2s0_data0 &mi2s0_data1 &mi2s0_mclk
++		     &mi2s0_sclk &mi2s0_ws>;
++	pinctrl-2 = <&mi2s0_data0_sleep &mi2s0_data1_sleep &mi2s0_mclk_sleep
++		     &mi2s0_sclk_sleep &mi2s0_ws_sleep>;
++
++	/*
 +	 * Override the Primary MI2S playback DAI link defined in
 +	 * qcs6490-addons-rb3gen2.dtsi: replace msm_stub_codec with ES8388.
 +	 */
@@ -76,22 +95,6 @@ index 000000000000..000000000001
 +			sound-dai = <&es8388>;
 +		};
 +	};
-+
-+	/*
-+	 * Move MI2S0 pinctrl from msm_stub_codec (which no longer owns the
-+	 * Primary MI2S DAI links) to the sound card so the LPASS platform
-+	 * activates the pins when a stream opens.
-+	 *
-+	 * Active states (mi2s0_data0/1/mclk/sclk/ws) are defined in sc7280.dtsi.
-+	 * Sleep states (mi2s0_*_sleep) are defined in qcs6490-addons-rb3gen2.dtsi.
-+	 */
-+	pinctrl-names = "default", "mi2s_aud_active", "mi2s_aud_sleep";
-+	pinctrl-0 = <&mi2s0_data0_sleep &mi2s0_data1_sleep &mi2s0_mclk_sleep
-+		     &mi2s0_sclk_sleep &mi2s0_ws_sleep>;
-+	pinctrl-1 = <&mi2s0_data0 &mi2s0_data1 &mi2s0_mclk
-+		     &mi2s0_sclk &mi2s0_ws>;
-+	pinctrl-2 = <&mi2s0_data0_sleep &mi2s0_data1_sleep &mi2s0_mclk_sleep
-+		     &mi2s0_sclk_sleep &mi2s0_ws_sleep>;
 +};
 +
 +/*
