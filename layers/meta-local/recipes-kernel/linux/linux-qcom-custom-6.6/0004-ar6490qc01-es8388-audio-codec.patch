@@ -31,7 +31,7 @@ new file mode 100644
 index 000000000000..000000000001
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01-audio.dtsi
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,88 @@
 +// SPDX-License-Identifier: BSD-3-Clause
 +/*
 + * AR6490QC01 Rev 0.1 — ES8388 audio codec bring-up
@@ -95,6 +95,15 @@ index 000000000000..000000000001
 +			sound-dai = <&es8388>;
 +		};
 +	};
++
++	/*
++	 * Remove DP and HDMI audio DAI links: AR6490QC01 has no display
++	 * output, so the dp_codec / hdmi_audio_codec components are never
++	 * registered.  Their absence causes sc8280xp machine driver probe to
++	 * return -EPROBE_DEFER indefinitely, blocking all audio.
++	 */
++	/delete-node/ dp-dai-link;
++	/delete-node/ hdmi-dai-link;
 +};
 +
 +/*
