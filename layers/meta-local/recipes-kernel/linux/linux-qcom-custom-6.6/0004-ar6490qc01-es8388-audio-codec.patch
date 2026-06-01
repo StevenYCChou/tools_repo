@@ -31,7 +31,7 @@ new file mode 100644
 index 000000000000..000000000001
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01-audio.dtsi
-@@ -0,0 +1,89 @@
+@@ -0,0 +1,97 @@
 +// SPDX-License-Identifier: BSD-3-Clause
 +/*
 + * AR6490QC01 Rev 0.1 — ES8388 audio codec bring-up
@@ -43,9 +43,17 @@ index 000000000000..000000000001
 + *   Jack:          Triple composite (LINE OUT / LINE IN / MIC IN)
 + */
 +
++/* Override i2c11 pinctrl: add TLMM bias-pull-up as fallback when external
++ * pull-ups (R198/R207 to VCC_CODEC) are absent or not yet powered.
++ */
++&qup_i2c11_data_clk {
++	bias-pull-up;
++	drive-strength = <2>;
++};
++
 +/* Enable CODEC I2C bus (QUP_1 SE3, disabled by default in sc7280.dtsi) */
 +&i2c11 {
-+	clock-frequency = <400000>;
++	clock-frequency = <100000>;
 +	status = "okay";
 +
 +	es8388: codec@11 {
