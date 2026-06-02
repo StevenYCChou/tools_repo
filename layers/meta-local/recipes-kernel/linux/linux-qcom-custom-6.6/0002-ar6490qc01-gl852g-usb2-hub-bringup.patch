@@ -34,7 +34,7 @@ new file mode 100644
 index 000000000000..25daf13abdc8
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs6490-addons-ar6490qc01-usb2hub.dtsi
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,99 @@
 +// SPDX-License-Identifier: BSD-3-Clause
 +/*
 + * AR6490QC01 Rev 0.1 — GL852G USB2 hub bring-up overlay
