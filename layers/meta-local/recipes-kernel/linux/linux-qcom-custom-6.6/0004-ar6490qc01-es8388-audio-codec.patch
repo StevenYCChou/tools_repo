@@ -79,9 +79,12 @@ index 000000000000..000000000001
 +	 * DTS requires properties before subnodes — pinctrl-* must precede
 +	 * mi2s-*-dai-link subnode overrides.
 +	 */
++	/* Keep MI2S0 pins in active (I2S function) state at all times so the
++	 * PAL/AGM user-space audio path can drive the interface without
++	 * requiring a kernel ALSA trigger(START). */
 +	pinctrl-names = "default", "mi2s_aud_active", "mi2s_aud_sleep";
-+	pinctrl-0 = <&mi2s0_data0_sleep &mi2s0_data1_sleep &mi2s0_mclk_sleep
-+		     &mi2s0_sclk_sleep &mi2s0_ws_sleep>;
++	pinctrl-0 = <&mi2s0_data0 &mi2s0_data1 &mi2s0_mclk
++		     &mi2s0_sclk &mi2s0_ws>;
 +	pinctrl-1 = <&mi2s0_data0 &mi2s0_data1 &mi2s0_mclk
 +		     &mi2s0_sclk &mi2s0_ws>;
 +	pinctrl-2 = <&mi2s0_data0_sleep &mi2s0_data1_sleep &mi2s0_mclk_sleep
