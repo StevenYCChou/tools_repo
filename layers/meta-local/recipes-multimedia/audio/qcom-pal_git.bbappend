@@ -11,12 +11,13 @@ do_install:append() {
     KV="${D}${sysconfdir}/usecaseKvManager.xml"
     RM="${D}${sysconfdir}/resourcemanager_QCS6490_RB3Gen2.xml"
 
-    # Fix 1: device block — comment marker approach (no backslash continuation needed)
-    sed -i '/<!-- DEVICERX - HEADPHONES -->/{n;s/value="0xA2000001"/value="0xA200000E"/;}' "${KV}"
+    # Fix 1: device block — stock value is 0xA2000002 (HEADPHONES); change to SPEAKER_I2S
+    sed -i '/<!-- DEVICERX - HEADPHONES -->/{n;s/value="0xA2000002"/value="0xA200000E"/;}' "${KV}"
 
     # Fix 2: devicepp DEEP_BUFFER block — change 0xA2000002 to 0xA200000E
     sed -i '/StreamType="PAL_STREAM_DEEP_BUFFER/{n;/<!-- DEVICERX/{n;s/value="0xA2000002"/value="0xA200000E"/;}}' "${KV}"
 
-    # Fix 3: resourcemanager.xml — set WIRED_HEADPHONE backend to MI2S PRIMARY
-    sed -i '/<device name="PAL_DEVICE_OUT_WIRED_HEADPHONE">/,/<\/device>/s|<back_end_name>[^<]*</back_end_name>|<back_end_name>MI2S-LPAIF-RX-PRIMARY</back_end_name>|' "${RM}"
+    # Fix 3: resourcemanager.xml — set WIRED_HEADPHONE out-device backend to MI2S PRIMARY
+    # Structure: <id>PAL_DEVICE_OUT_WIRED_HEADPHONE</id> followed immediately by <back_end_name>
+    sed -i '/<id>PAL_DEVICE_OUT_WIRED_HEADPHONE<\/id>/{n;s|<back_end_name>[^<]*</back_end_name>|<back_end_name>MI2S-LPAIF-RX-PRIMARY</back_end_name>|}' "${RM}"
 }
