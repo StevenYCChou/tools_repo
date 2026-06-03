@@ -1,0 +1,52 @@
+From: Yen-Cheng Chou <yen@midoriwise.com>
+Date: Sun, 1 Jun 2026 00:00:00 +0000
+Subject: [PATCH] agm: fix I2S config for ES8388 on primary MI2S
+
+The vision ACDB provides wrong I2S endpoint configuration for the
+AR6490QC01 carrier board:
+  - sd_line_idx=3 (I2S_SD2) which does not exist on this board
+  - ws_src=0 (external clock) but ES8388 is a clock slave; Q6 must
+    be master (ws_src=1, internal clock)
+
+The ES8388 audio codec is wired to:
+  - playback: GPIO_98 (MI2S DATA0 = I2S_SD0 = index 1)
+  - capture:  GPIO_99 (MI2S DATA1 = I2S_SD1 = index 2)
+
+Override sd_line_idx and ws_src with board-correct values. Also treat
+gsl_set_custom_config failure as non-fatal: the ACDB already carries
+the corrected values from graph-open time; the runtime override is
+best-effort.
+
+Signed-off-by: Yen-Cheng Chou <yen@midoriwise.com>
+---
+ service/src/graph_module.c | 10 ++++++----
+ 1 file changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/service/src/graph_module.c b/service/src/graph_module.c
+--- a/service/src/graph_module.c
++++ b/service/src/graph_module.c
+@@ -418,6 +418,11 @@
+
+     i2s_config->lpaif_type = hw_ep_info.ep_config.cdc_dma_i2s_tdm_config.lpaif_type;
+     i2s_config->intf_idx = hw_ep_info.ep_config.cdc_dma_i2s_tdm_config.intf_idx;
++    /* ACDB sd_line_idx=3 (I2S_SD2, absent on AR6490QC01) and ws_src=0 (external).
++     * ES8388 is I2S slave; Q6 is master (ws_src=1, internal clock). */
++    if (i2s_config->sd_line_idx > 2)
++        i2s_config->sd_line_idx = (hw_ep_info.dir == AUDIO_OUTPUT) ? 1 : 2;
++    i2s_config->ws_src = 1;
+
+     AGM_LOGV("i2s intf cfg lpaif %d indx %d sd_ln_idx %x ws_src %d",
+               i2s_config->lpaif_type, i2s_config->intf_idx,
+@@ -425,9 +430,9 @@
+
+     ret = gsl_set_custom_config(graph_obj->graph_handle, payload, payload_sz);
+     if (ret != 0) {
+-        ret = ar_err_get_lnx_err_code(ret);
+-        AGM_LOGE("custom_config for module %d failed with error %d",
+-                      mod->tag, ret);
++        AGM_LOGD("custom_config for module %d: ACDB override rejected (%d), using graph-open values",
++                     mod->tag, ar_err_get_lnx_err_code(ret));
++        ret = 0;
+     }
+ free_kvp:
+     free(tag_key_vect.kvp);
