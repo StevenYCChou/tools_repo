@@ -25,6 +25,5 @@ do_install:append() {
     sed -i '/StreamType="PAL_STREAM_DEEP_BUFFER/{n;/<!-- DEVICERX/{n;s/value="0xA2000002"/value="0xA200000E"/;}}' "${KV}"
 
     # Fix 3: resourcemanager.xml — reroute WIRED_HEADPHONE backend from Codec DMA to MI2S PRIMARY
-    sed -i '/<device name="PAL_DEVICE_OUT_WIRED_HEADPHONE">/,/<\/device>/ \
-        s|<back_end_name>[^<]*</back_end_name>|<back_end_name>MI2S-LPAIF-RX-PRIMARY</back_end_name>|' "${RM}"
+    sed -i '/<device name="PAL_DEVICE_OUT_WIRED_HEADPHONE">/,/<\/device>/s|<back_end_name>[^<]*</back_end_name>|<back_end_name>MI2S-LPAIF-RX-PRIMARY</back_end_name>|' "${RM}"
 }
